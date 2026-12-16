@@ -1,3 +1,5 @@
+FROM ghcr.io/flipstone/primport:v0.1.0.0@sha256:ec80b351fc89eafe6f9be54bfd6420a6bc194a1a3068ee4ae22c6baa7f3e6118 AS primport
+
 # Docker Hardened Images node (Community tier). Pinned to an exact node
 # version plus digest; Dependabot bumps both together. Pulling requires
 # `docker login dhi.io` (Docker Hub credentials).
@@ -42,5 +44,9 @@ ARG PURS_VERSION
 RUN test -n "$PURS_VERSION" \
     && test "$(purs --version)" = "$PURS_VERSION" \
     || { echo "purs --version is '$(purs --version)' but PURS_VERSION is '$PURS_VERSION'"; exit 1; }
+
+COPY --from=primport /opt/primport/primport /usr/local/bin/primport
+# Fails the build if the base image ever drops libgmp.
+RUN primport --version
 
 WORKDIR /

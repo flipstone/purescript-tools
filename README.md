@@ -8,8 +8,8 @@ Repository layout:
 - `Dockerfile` — the tooling image definition
 - `package.json` and `package-lock.json` — the toolchain baked into the image
   (npm itself, spago, purescript, purescript-psa, grunt-cli, esbuild,
-  purs-tidy); `package.json` is the single source of truth for every tool
-  version
+  purs-tidy); `package.json` is the single source of truth for every npm
+  tool version
 - `scripts/` — scripts run on the host (`build-image.sh`)
 - `compose.yaml` — containerized dev tooling (trivy, hadolint), so nothing
   needs to be installed on the host
@@ -29,9 +29,10 @@ repos before building an official image.
 
 # How tool versions are managed
 
-Every tool version lives in `package.json`, as an exact pin, and nowhere else.
-The image installs that manifest with `npm ci` and puts its `node_modules/.bin`
-first on `PATH`, so the pinned `npm` shadows the one bundled with node.
+Every npm tool version lives in `package.json`, as an exact pin, and nowhere
+else. The image installs that manifest with `npm ci` and puts its
+`node_modules/.bin` first on `PATH`, so the pinned `npm` shadows the one
+bundled with node.
 
 To change a version, edit `package.json` and regenerate the lockfile inside the
 base image (no node is needed on the host; the image reference is read from the
@@ -39,13 +40,19 @@ Dockerfile so it is never out of step with the build):
 
 ```
 docker run --rm -v "$PWD":/w -w /w -e HOME=/tmp \
-  "$(sed -n 's/^FROM \(.*\)@sha256.*/\1/p' Dockerfile)" \
+  "$(sed -n 's/^FROM \([^ ]*\)@sha256.*/\1/p' Dockerfile | tail -1)" \
   npm install --package-lock-only --ignore-scripts
 ```
 
 `--package-lock-only` matters: a lockfile written without a `node_modules` tree
 records every platform's optional packages (esbuild's per-arch binaries), which
 the arm64 build needs.
+
+[primport](https://github.com/flipstone/primport), the PureScript import
+formatter, is a Haskell binary rather than an npm package. The Dockerfile
+copies it from the `ghcr.io/flipstone/primport` release image, pinned to a
+release tag and digest in the `primport` stage's `FROM` line. To change its
+version, edit that line.
 
 `package.json` also carries an `overrides` block. That is not a tool version:
 it forces a floor on a transitive dependency whose vulnerable release a tool
@@ -108,13 +115,13 @@ Hadolint configuration (ignored rules) lives in `.hadolint.yaml`.
 
 # Dependabot
 
-Dependabot bumps the base image (node version and digest), the toolchain in
-`package.json`, the tooling images in `compose.yaml`, and the GitHub Actions
-versions weekly, each after a cooldown (7 days for a major, 14 for a minor or
-patch). Toolchain minor and patch bumps arrive as one grouped PR; a major
-arrives on its own. CI runs on Dependabot branches verify that the image still
-builds but publish nothing: the image push, scan, and release steps are
-skipped.
+Dependabot bumps the base image (node version and digest), the primport image
+(release tag and digest), the toolchain in `package.json`, the tooling images
+in `compose.yaml`, and the GitHub Actions versions weekly, each after a
+cooldown (7 days for a major, 14 for a minor or patch). Toolchain minor and
+patch bumps arrive as one grouped PR; a major arrives on its own. CI runs on
+Dependabot branches verify that the image still builds but publish nothing:
+the image push, scan, and release steps are skipped.
 
 Workflows triggered by Dependabot read secrets from the separate Dependabot
 secrets store (repo or organization Settings > Secrets and variables >
