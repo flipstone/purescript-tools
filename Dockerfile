@@ -3,7 +3,7 @@ FROM ghcr.io/flipstone/primport:v0.1.0.0@sha256:ec80b351fc89eafe6f9be54bfd6420a6
 # Docker Hardened Images node (Community tier). Pinned to an exact node
 # version plus digest; Dependabot bumps both together. Pulling requires
 # `docker login dhi.io` (Docker Hub credentials).
-FROM dhi.io/node:26.12.1-debian13-dev@sha256:4341efa8e46f1c66baea099bba06481342d722d36f6d785a1363ef6cf11e931c
+FROM dhi.io/node:26.15.1-2-debian13-dev@sha256:556eb9e431a38e749fe1a7110883bcd1eede3346f9b707e6d8aa11e2b97df6f6
 
 LABEL org.opencontainers.image.source="https://github.com/flipstone/purescript-tools"
 
